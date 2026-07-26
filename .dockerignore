@@ -1,0 +1,16 @@
+**/.git
+**/.vs
+**/.idea
+**/bin
+**/obj
+**/TestResults
+**/*.user
+**/*.md
+**/docs
+**/.github
+**/tests
+**/Makefile
+**/test-run*.txt
+**/.dockerignore
+.dockerignore
+Dockerfile
