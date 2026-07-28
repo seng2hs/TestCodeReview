@@ -17,3 +17,5 @@ for (var i = 0; i < 5; i++)
 {
     Console.WriteLine($"Iteration {i + 1}");
 }
+
+Console.WriteLine("Hello, World!");
