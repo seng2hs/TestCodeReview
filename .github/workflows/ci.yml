@@ -82,6 +82,10 @@ jobs:
           echo "critic_applied=$critic_applied" >> "$GITHUB_OUTPUT"
           author=$(echo "$response" | jq -r '.agent_report.comment_author // empty')
           echo "comment_author=$author"
+          app_status=$(echo "$response" | jq -r '.agent_report.github_app_status // empty')
+          app_error=$(echo "$response" | jq -r '.agent_report.github_app_error // empty')
+          echo "github_app_status=$app_status"
+          echo "github_app_error=$app_error"
           status=$(echo "$response" | jq -r '.agent_report.status // .status // empty')
           if [ "$status" = "error" ] || [ "$status" = "unauthorized" ] || [ "$status" = "not_found" ]; then
             echo "Code review request failed with status: $status"
