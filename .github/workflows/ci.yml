@@ -57,31 +57,18 @@ jobs:
               "commit_sha": "${{ github.sha }}"
             }'
 
-      # Optional: mint a GitHub App token so the PR comment author is
-      # pronative-ai[bot] (green "p" avatar) instead of github-actions[bot].
-      # Requires secrets PRONATIVE_APP_ID + PRONATIVE_APP_PRIVATE_KEY.
-      # If missing, continue-on-error falls back to GITHUB_TOKEN below.
-      - name: Generate app token
-        id: app-token
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ secrets.PRONATIVE_APP_ID }}
-          private-key: ${{ secrets.PRONATIVE_APP_PRIVATE_KEY }}
-
       # Instructor/demo: enable_critic=true runs Code Review Agent → Critic Agent.
-      # Student templates should set enable_critic=false (review only).
+      # App ID + PEM live on Container Apps; install the App on this repo for
+      # pronative-ai[bot] branding: https://github.com/apps/pronative-ai/installations/new
       - name: Trigger PR Code Review + Critic
         id: code-review
         if: github.event_name == 'pull_request' && always()
         env:
           PRONATIVE_REVIEW_URL: https://ca-adlc-blr-2608-agents.grayrock-0cea75cd.centralindia.azurecontainerapps.io
-          REVIEW_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         run: |
           response=$(curl -s -S -X POST "${PRONATIVE_REVIEW_URL}/api/code-review/review/github" \
             -H "Content-Type: application/json" \
-            -H "Authorization: Bearer ${REVIEW_TOKEN}" \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
             -d "{
               \"repository\": \"${{ github.repository }}\",
               \"pull_request_number\": ${{ github.event.pull_request.number }},
@@ -93,6 +80,8 @@ jobs:
           echo "report_id=$report_id" >> "$GITHUB_OUTPUT"
           critic_applied=$(echo "$response" | jq -r '.agent_report.critic_applied // false')
           echo "critic_applied=$critic_applied" >> "$GITHUB_OUTPUT"
+          author=$(echo "$response" | jq -r '.agent_report.comment_author // empty')
+          echo "comment_author=$author"
           status=$(echo "$response" | jq -r '.agent_report.status // .status // empty')
           if [ "$status" = "error" ] || [ "$status" = "unauthorized" ] || [ "$status" = "not_found" ]; then
             echo "Code review request failed with status: $status"
