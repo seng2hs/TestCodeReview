@@ -70,7 +70,9 @@ jobs:
           app-id: ${{ secrets.PRONATIVE_APP_ID }}
           private-key: ${{ secrets.PRONATIVE_APP_PRIVATE_KEY }}
 
-      - name: Trigger PR Code Review
+      # Instructor/demo: enable_critic=true runs Code Review Agent → Critic Agent.
+      # Student templates should set enable_critic=false (review only).
+      - name: Trigger PR Code Review + Critic
         id: code-review
         if: github.event_name == 'pull_request' && always()
         env:
@@ -83,11 +85,14 @@ jobs:
             -d "{
               \"repository\": \"${{ github.repository }}\",
               \"pull_request_number\": ${{ github.event.pull_request.number }},
-              \"commit_sha\": \"${{ github.event.pull_request.head.sha }}\"
+              \"commit_sha\": \"${{ github.event.pull_request.head.sha }}\",
+              \"enable_critic\": true
             }")
           echo "Code Review response: $response"
           report_id=$(echo "$response" | jq -r '.agent_report.report_id // .agent_report.id // empty')
           echo "report_id=$report_id" >> "$GITHUB_OUTPUT"
+          critic_applied=$(echo "$response" | jq -r '.agent_report.critic_applied // false')
+          echo "critic_applied=$critic_applied" >> "$GITHUB_OUTPUT"
           status=$(echo "$response" | jq -r '.agent_report.status // .status // empty')
           if [ "$status" = "error" ] || [ "$status" = "unauthorized" ] || [ "$status" = "not_found" ]; then
             echo "Code review request failed with status: $status"
