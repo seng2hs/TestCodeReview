@@ -1,0 +1,56 @@
+I’m running this Angular CRC app locally (ng serve on http://localhost:4200) with:
+
+mockUser: true
+mockApi: false
+apiBaseUrl pointing at the live API host
+The browser shows CORS errors on API calls (withCredentials: true is used in httpService).
+
+Constraints
+CORS cannot be “disabled” from Angular/browser code.
+Do not change live API contracts, DTO shapes, or production server code unless you only document what the API team must allow.
+Prefer a local-dev-only fix.
+Implement this local fix
+Add proxy.conf.json (from proxy.conf.example.json if present) that proxies /api to the live API host:
+
+
+{
+  "/api": {
+    "target": "https://LIVE-API-HOST",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}
+Use the same host as current apiBaseUrl (strip path if needed). Ask me for the host if unclear — do not invent one.
+
+For local live-API mode, set public/config.json to:
+
+
+{
+  "mockUser": true,
+  "mockApi": false,
+  "apiBaseUrl": "",
+  "authRedirectUrl": "",
+  "enableAuthRedirect": false,
+  "buildNumber": "0.0.0-local"
+}
+Empty apiBaseUrl so requests stay same-origin (/api/...) and go through the proxy.
+
+Wire proxy into serve:
+
+Add npm script: "start:live-api": "ng serve --configuration=development --proxy-config proxy.conf.json"
+Or set serve.options.proxyConfig in angular.json.
+Confirm HTTP services build URLs as ${apiBaseUrl}/api/... so with empty base they become /api/....
+
+Short comment in spec/architecture/data-flow.md (if exists): local CORS workaround = empty apiBaseUrl + proxy; production still needs proper CORS or same-origin hosting.
+
+Also document (do not implement backend)
+Live API must allow (if calling cross-origin without proxy):
+
+Access-Control-Allow-Origin: http://localhost:4200 (not *)
+Access-Control-Allow-Credentials: true
+Needed methods/headers for preflight
+Done when
+npm run start:live-api (or equivalent) → Network calls to /api/... succeed without browser CORS errors.
+Mock identity still works (mockUser: true).
+No production CORS behavior changed in app code.
