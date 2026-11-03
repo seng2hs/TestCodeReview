@@ -1,56 +1,29 @@
-I’m running this Angular CRC app locally (ng serve on http://localhost:4200) with:
+Implement Home page stat trends as Option C (dynamic, client-side MoM) in this Angular CRC app.
 
-mockUser: true
-mockApi: false
-apiBaseUrl pointing at the live API host
-The browser shows CORS errors on API calls (withCredentials: true is used in httpService).
+### Goal
+Replace hardcoded trend text on Home stats (+12% vs last month, +8% this month, +2 vs last month) with real comparisons using existing Appointment APIs. Do NOT invent new backend endpoints.
 
-Constraints
-CORS cannot be “disabled” from Angular/browser code.
-Do not change live API contracts, DTO shapes, or production server code unless you only document what the API team must allow.
-Prefer a local-dev-only fix.
-Implement this local fix
-Add proxy.conf.json (from proxy.conf.example.json if present) that proxies /api to the live API host:
+### Cards
+1. Total Appointments — compare appointment count this calendar month vs last calendar month
+2. Available Slots — compare available capacity (capacity - booked) this month vs last month
+3. Blocked Dates — compare blocked day/time counts this month vs last month
+4. Pending Approvals — keep non-% text (e.g. "requires review") — no historical API; do not fake a %
 
+### Approach
+- Use existing `AppointmentService.getAppointmentDetailsWithSlots` (or whatever Home already uses).
+- Fetch (or reuse) data for:
+  - current month: start=1st of this month, end=last day of this month
+  - previous month: start=1st of last month, end=last day of last month
+- Prefer one extra range fetch for last month if current view data is incomplete; avoid breaking existing calendar load.
+- Compute trends in Home TS (extend `stats` VM), bind in `home.html`.
+- Format like: `+12% vs. last month`, `-5% vs. last month`, `No change`, or `—` if prior period is 0 / missing.
+- Use up/down/warn CSS classes already on `.crc-stat-trend`.
+- Handle loading/error without breaking the calendar.
+- Zero-break: no API URL/DTO/route changes.
+- Update `spec/pages/home.md` briefly (AS-IS note: trends from MoM client compare).
 
-{
-  "/api": {
-    "target": "https://LIVE-API-HOST",
-    "secure": true,
-    "changeOrigin": true,
-    "logLevel": "debug"
-  }
-}
-Use the same host as current apiBaseUrl (strip path if needed). Ask me for the host if unclear — do not invent one.
-
-For local live-API mode, set public/config.json to:
-
-
-{
-  "mockUser": true,
-  "mockApi": false,
-  "apiBaseUrl": "",
-  "authRedirectUrl": "",
-  "enableAuthRedirect": false,
-  "buildNumber": "0.0.0-local"
-}
-Empty apiBaseUrl so requests stay same-origin (/api/...) and go through the proxy.
-
-Wire proxy into serve:
-
-Add npm script: "start:live-api": "ng serve --configuration=development --proxy-config proxy.conf.json"
-Or set serve.options.proxyConfig in angular.json.
-Confirm HTTP services build URLs as ${apiBaseUrl}/api/... so with empty base they become /api/....
-
-Short comment in spec/architecture/data-flow.md (if exists): local CORS workaround = empty apiBaseUrl + proxy; production still needs proper CORS or same-origin hosting.
-
-Also document (do not implement backend)
-Live API must allow (if calling cross-origin without proxy):
-
-Access-Control-Allow-Origin: http://localhost:4200 (not *)
-Access-Control-Allow-Credentials: true
-Needed methods/headers for preflight
-Done when
-npm run start:live-api (or equivalent) → Network calls to /api/... succeed without browser CORS errors.
-Mock identity still works (mockUser: true).
-No production CORS behavior changed in app code.
+### Done when
+- Hardcoded +12% / +8% / +2 text removed for those three cards.
+- Trends update from live/mock appointment+slot+block data.
+- Pending card has no fake percentage.
+- Build passes.
